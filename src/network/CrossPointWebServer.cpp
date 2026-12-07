@@ -1,4 +1,5 @@
 #include "CrossPointWebServer.h"
+#include "network/RemoteDebugServer.h"
 
 #include <ArduinoJson.h>
 #include <BoardConfig.h>
@@ -156,6 +157,7 @@ CrossPointWebServer::CrossPointWebServer() {}
 CrossPointWebServer::~CrossPointWebServer() { stop(); }
 
 void CrossPointWebServer::begin() {
+  RemoteDebugServer::setPaused(true);
   if (running) {
     LOG_DBG("WEB", "Web server already running");
     return;
@@ -387,6 +389,7 @@ void CrossPointWebServer::abortWsUpload(const char* tag) {
 }
 
 void CrossPointWebServer::stop() {
+  RemoteDebugServer::setPaused(false);
   if (!running || !server) {
     LOG_DBG("WEB", "stop() called but already stopped (running=%d, server=%p)", running, server.get());
     return;

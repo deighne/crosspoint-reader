@@ -385,6 +385,23 @@ void BaseTheme::applyHeaderStatus(const GfxRenderer& renderer, freeink::ui::Head
       halClock.formatTime(clockText, sizeof(clockText), SETTINGS.clockFormat == 1)) {
     status.clockText = clockText;
   }
+
+  if (UITheme::hasComicHome()) {
+    props.styles.normal.background = freeink::ui::Paint::solid(freeink::ui::Color::Black);
+    props.styles.normal.foreground = freeink::ui::Paint::solid(freeink::ui::Color::White);
+    props.styles.normal.border = freeink::ui::Paint::none();
+    props.styles.normal.borderWidth = 0;
+    props.styles.explicitlySet = true;
+    props.titleText.font = freeink::ui::GfxRendererTarget::FONT_BODY;
+    props.titleText.color = freeink::ui::Color::White;
+    props.titleText.bold = true;
+    props.titleOffsetY = 3;
+    props.status.battery.color = freeink::ui::Color::White;
+    props.status.battery.text.color = freeink::ui::Color::White;
+    props.leadingStyles = freeink::ui::plainStyles(freeink::ui::Paint::solid(freeink::ui::Color::White));
+    props.trailingStyles = freeink::ui::plainStyles(freeink::ui::Paint::solid(freeink::ui::Color::White));
+    props.actionOffsetY = 0;
+  }
 }
 
 freeink::ui::Rect BaseTheme::headerBand(const GfxRenderer& renderer, const freeink::ui::Rect rect,
@@ -455,10 +472,17 @@ void BaseTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
     HeaderBackTapTarget::clear();
   }
   props.borderEdges = fui::EdgeBottom;
-  props.titleText = tokens.titleText;
-  props.titleText.align = tokens.headerTitleAlign;
+  if (fui::textStyleUnset(props.titleText)) {
+    props.titleText = tokens.titleText;
+    props.titleText.align = tokens.headerTitleAlign;
+  }
   props.subtitleText = tokens.smallText;
-  props.styles = tokens.popup;
+  if (UITheme::hasComicHome()) {
+    props.rightLabel = nullptr;
+  }
+  if (props.styles.unset()) {
+    props.styles = tokens.popup;
+  }
   props.sidePadding = tokens.headerSidePadding;
   // Underline only under a titled header: an untitled band (Lyra home screen)
   // historically drew no rule, and the old themes keyed the line on the title.

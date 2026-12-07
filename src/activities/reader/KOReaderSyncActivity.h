@@ -24,7 +24,8 @@ class KOReaderSyncActivity final : public Activity, private UiAppHost {
  public:
   explicit KOReaderSyncActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, const std::string& epubPath,
                                 CrossPointPosition localPosition, SavedProgressPosition localKoPos,
-                                std::string localChapterName, const bool pluginEventsOnly = false);
+                                std::string localChapterName, const bool pluginEventsOnly = false,
+                                const bool returnHome = false);
 
   void onEnter() override;
   void onExit() override;
@@ -79,6 +80,7 @@ class KOReaderSyncActivity final : public Activity, private UiAppHost {
   // Reuses the KOReader WiFi connect/drain/return flow without a server: flush
   // plugged-outbox events instead of syncing progress.
   bool pluginEventsOnly = false;
+  bool returnHome = false;
 
   void onWifiSelectionComplete(bool success);
   void performSync();

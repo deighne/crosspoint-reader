@@ -71,6 +71,20 @@ class HomeActivity final : public Activity {
   void onOpdsBrowserOpen();
   void onPluginsOpen();
 
+  // ---- Comic home (UI theme "Comic"): two pages of direct-launch panels ----
+  int comicPage = 0;  // 0 = main, 1 = more
+  bool comicHome = false;
+  int comicBookIdx() const;   // most recent real book (under /Books/), else most recent entry
+  int comicPaperIdx() const;  // most recent non-book, else second most recent book
+  void loopComic();
+  void renderComic();
+  void drawComicCover(int x, int y, int w, int h, const RecentBook& book);
+  void drawComicCaption(int x, int y, int w, const RecentBook& book);
+  void drawComicDock(const char* const* labels, const uint8_t* const* icons, int count);
+  void onSyncProgress();
+  void onFetchPaper();
+  void comicLoadCovers();
+
   int getMenuItemCount() const;
   bool storeCoverBuffer();    // Store frame buffer for cover image
   bool restoreCoverBuffer();  // Restore frame buffer from stored cover

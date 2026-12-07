@@ -43,5 +43,28 @@ inline freeink::ui::ThemeTokens uiThemeTokens(const freeink::ui::GfxRendererTarg
   tokens.sheetRadius = static_cast<uint8_t>(metrics.sheetRadius);
   tokens.capsuleRadius = static_cast<uint8_t>(metrics.capsuleRadius);
   tokens.bodyText.bold = metrics.listTitleBold;
+  if (UITheme::hasComicHome()) {
+    tokens.listRow.normal.background = fui::Paint::solid(fui::Color::White);
+    tokens.listRow.normal.foreground = fui::Paint::solid(fui::Color::Black);
+    tokens.listRow.normal.border = fui::Paint::none();
+    tokens.listRow.normal.borderWidth = 0;
+    tokens.listRow.normal.radius = 0;
+    tokens.listRow.selected.background = fui::Paint::solid(fui::Color::Black);
+    tokens.listRow.selected.foreground = fui::Paint::solid(fui::Color::White);
+    tokens.listRow.selected.border = fui::Paint::none();
+    tokens.listRow.selected.borderWidth = 0;
+    tokens.listRow.selected.radius = 0;
+    tokens.listRow.focused = tokens.listRow.selected;
+    tokens.listRow.explicitlySet = true;
+
+    tokens.button.normal.background = fui::Paint::solid(fui::Color::White);
+    tokens.button.normal.foreground = fui::Paint::solid(fui::Color::Black);
+    tokens.button.normal.border = fui::Paint::solid(fui::Color::Black);
+    tokens.button.normal.borderWidth = 2;
+    tokens.button.normal.radius = 0;
+    tokens.button.selected = tokens.listRow.selected;
+    tokens.button.focused = tokens.listRow.selected;
+    tokens.button.explicitlySet = true;
+  }
   return tokens;
 }

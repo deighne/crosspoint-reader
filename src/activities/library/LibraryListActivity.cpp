@@ -2,6 +2,7 @@
 
 #include <BoardConfig.h>
 #include <FreeInkUIIcon.h>
+#include <FsHelpers.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <I18n.h>
@@ -17,6 +18,7 @@
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"
+#include "activities/library/SendToLibraryActivity.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "components/UIScale.h"
@@ -280,10 +282,11 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
     }
   }
 
-  const char* STORE_OPTIONS[] = {tr(STR_OPEN), tr(STR_REMOVE_FROM_RECENTS), tr(STR_DELETE), tr(STR_LIBRARY_REBUILD)};
-  const char* INDEX_OPTIONS[] = {tr(STR_OPEN), tr(STR_DELETE), tr(STR_LIBRARY_REBUILD)};
+  const char* STORE_OPTIONS[] = {tr(STR_OPEN), "Send to Library", tr(STR_REMOVE_FROM_RECENTS), tr(STR_DELETE),
+                                 tr(STR_LIBRARY_REBUILD)};
+  const char* INDEX_OPTIONS[] = {tr(STR_OPEN), "Send to Library", tr(STR_DELETE), tr(STR_LIBRARY_REBUILD)};
   app.clearTapFlash();
-  optionPopup.show(tr(STR_LIBRARY), title.c_str(), isStoreRow ? STORE_OPTIONS : INDEX_OPTIONS, isStoreRow ? 4 : 3, 0,
+  optionPopup.show(tr(STR_LIBRARY), title.c_str(), isStoreRow ? STORE_OPTIONS : INDEX_OPTIONS, isStoreRow ? 5 : 4, 0,
                    [this, path, title, isStoreRow](const int choice) {
                      swallowHeldReleases();
                      switch (choice) {
@@ -291,19 +294,22 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
                          openBookByPath(path);
                          break;
                        case 1:
+                         sendBookToLibrary(path, title);
+                         break;
+                       case 2:
                          if (isStoreRow) {
                            promptRemoveRecentBook(path, title);
                          } else {
                            promptDeleteBookByPath(path, title);
                          }
                          break;
-                       case 2:
+                       case 3:
                          if (isStoreRow)
                            promptDeleteBookByPath(path, title);
                          else
                            promptRebuildIndex();
                          break;
-                       case 3:
+                       case 4:
                          if (isStoreRow) promptRebuildIndex();
                          break;
                        default:
@@ -311,6 +317,62 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
                      }
                    });
   requestUpdate();
+}
+
+void LibraryListActivity::showBookOptions(const int entry) {
+  if (!index.isOpen() || entry < 0 || entry >= bookRowCount()) return;
+  const uint16_t ordinal = index.ordinalForRow(sortOrder, static_cast<uint16_t>(rowFor(entry)));
+  if (ordinal == 0xFFFF) return;
+
+  std::string path;
+  library::ClixRecord record{};
+  if (!index.readRecord(ordinal, record) || !index.readPath(record, path)) {
+    LOG_ERR("LIB", "cannot resolve path for row %d", entry);
+    return;
+  }
+  std::string title;
+  std::string author;
+  rowTextFor(entry, title, author);
+
+  if (!FsHelpers::checkFileExtension(path, ".epub")) {
+    promptDeleteBookByPath(path, title);
+    return;
+  }
+
+  const char* OPTIONS[] = {tr(STR_OPEN), "Send to Library", tr(STR_DELETE)};
+  app.clearTapFlash();
+  optionPopup.show(tr(STR_LIBRARY), title.c_str(), OPTIONS, 3, 0, [this, path, title](const int choice) {
+    swallowHeldReleases();
+    switch (choice) {
+      case 0:
+        openBookByPath(path);
+        break;
+      case 1:
+        sendBookToLibrary(path, title);
+        break;
+      case 2:
+        promptDeleteBookByPath(path, title);
+        break;
+      default:
+        break;
+    }
+  });
+  requestUpdate();
+}
+
+void LibraryListActivity::sendBookToLibrary(const std::string& path, const std::string& title) {
+  index.close();
+  auto activity = makeUniqueNoThrow<SendToLibraryActivity>(renderer, mappedInput, path, title);
+  if (!activity) {
+    LOG_ERR("LIB", "OOM: send to library");
+    if (!index.open(library::libraryIndexPath())) LOG_ERR("LIB", "cannot reopen library index");
+    return;
+  }
+  startActivityForResult(std::move(activity), [this](const ActivityResult&) {
+    swallowHeldReleases();
+    if (!index.open(library::libraryIndexPath())) LOG_ERR("LIB", "cannot reopen library index");
+    requestUpdate();
+  });
 }
 
 #if FREEINK_CAP_TOUCH
@@ -763,7 +825,7 @@ bool LibraryListActivity::handleButtons() {
     } else if (isRecentSort(sortOrder)) {
       showRecentBookOptions(selectedEntry());
     } else if (deleteEligible()) {
-      if (count > 0) promptDeleteBook(selectedEntry());
+      if (count > 0) showBookOptions(selectedEntry());
     } else if (!groupsCollapsed && groupable()) {
       collapseGroups(selectedEntry());
     } else {
