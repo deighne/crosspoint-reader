@@ -157,6 +157,20 @@ bool Epub::parseContentOpf(BookMetadataCache::BookMetadata& bookMetadata, const 
     }
   }
 
+  if (bookMetadata.coverItemHref.empty()) {
+    const std::string base = contentBasePath;
+    for (const std::string& cand : {base + "cover.jpg", base + "cover.jpeg", base + "cover.png",
+                                    std::string("OEBPS/cover.jpg"), std::string("cover.jpg")}) {
+      size_t sz = 0;
+      const bool found = sharedZip ? sharedZip->getInflatedFileSize(cand.c_str(), &sz) : getItemSize(cand, &sz);
+      if (found && sz > 0) {
+        bookMetadata.coverItemHref = cand;
+        LOG_DBG("EBP", "Found cover image by filename fallback: %s", cand.c_str());
+        break;
+      }
+    }
+  }
+
   bookMetadata.textReferenceHref = opfParser.textReferenceHref;
 
   if (!opfParser.tocNcxPath.empty()) {
@@ -954,7 +968,18 @@ bool Epub::generateThumbBmp(int height) const {
     return false;
   }
 
-  return generateThumbBmpForCover(height, bookMetadataCache->coreMetadata.coverItemHref);
+  std::string coverHref = bookMetadataCache->coreMetadata.coverItemHref;
+  if (coverHref.empty()) {
+    for (const char* cand : {"OEBPS/cover.jpg", "OEBPS/cover.jpeg", "OEBPS/cover.png", "cover.jpg", "cover.jpeg",
+                             "cover.png"}) {
+      size_t sz = 0;
+      if (getItemSize(cand, &sz) && sz > 0) {
+        coverHref = cand;
+        break;
+      }
+    }
+  }
+  return generateThumbBmpForCover(height, coverHref);
 }
 
 bool Epub::generateThumbBmpFromSource(int height) {
