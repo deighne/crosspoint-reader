@@ -76,13 +76,9 @@ void SettingsListActivity::buildScreen(UiScreen& screen) {
   props.rowHeight = static_cast<int16_t>(std::max<int16_t>(textHeight, ICON_SIZE) + 2 * paddingY);
   syncListViewport(screen, props);
   if (UITheme::hasComicHome()) {
-    const auto body = screen.body();
-    props = screen.resolveListProps(props);
     props.scrollIndicator = false;
-    fui::list(screen.frame(), fui::Rect{0, body.y, static_cast<int16_t>(renderer.getScreenWidth()), body.height}, props);
-  } else {
-    screen.list(props);
   }
+  screen.list(props);
 }
 
 void SettingsListActivity::activateIndex(const int index) {

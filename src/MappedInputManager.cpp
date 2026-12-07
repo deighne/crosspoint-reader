@@ -392,7 +392,11 @@ void MappedInputManager::injectVirtualButton(const Button button, const bool lon
 }
 
 bool MappedInputManager::wasPressed(const Button button) const {
-  if (!virtualLongPress && virtualButton == static_cast<int8_t>(button)) return true;
+  if (!virtualLongPress &&
+      (virtualButton == static_cast<int8_t>(button) ||
+       (button == Button::NavNext && virtualButton == static_cast<int8_t>(Button::Right)) ||
+       (button == Button::NavPrevious && virtualButton == static_cast<int8_t>(Button::Left))))
+    return true;
   if (button == Button::Confirm && remoteInput.button == RemoteButton::Confirm) return true;
   if (button == Button::Back && remoteInput.button == RemoteButton::Back) return true;
   if ((button == Button::NavNext || button == Button::Right) && remoteInput.button == RemoteButton::Next) return true;
@@ -407,7 +411,11 @@ bool MappedInputManager::wasPressed(const Button button) const {
 }
 
 bool MappedInputManager::wasReleased(const Button button) const {
-  if (!virtualLongPress && virtualButton == static_cast<int8_t>(button)) return true;
+  if (!virtualLongPress &&
+      (virtualButton == static_cast<int8_t>(button) ||
+       (button == Button::NavNext && virtualButton == static_cast<int8_t>(Button::Right)) ||
+       (button == Button::NavPrevious && virtualButton == static_cast<int8_t>(Button::Left))))
+    return true;
   if (button == Button::Confirm && remoteInput.button == RemoteButton::Confirm) return true;
   if (button == Button::Back && remoteInput.button == RemoteButton::Back) return true;
   if ((button == Button::NavNext || button == Button::Right) && remoteInput.button == RemoteButton::Next) return true;

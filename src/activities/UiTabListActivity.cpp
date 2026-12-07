@@ -107,6 +107,7 @@ void UiTabListActivity::buildTabBar(UiScreen& screen) {
   fui::TabItem tabs[MAX_TABS];
   for (int i = 0; i < count; i++) {
     tabs[i].label = tabLabel(i);
+    tabs[i].icon = tabIcon(i);
     tabs[i].value = static_cast<int16_t>(i);
     tabs[i].selected = activeTab() == i;
     tabs[i].indicator = tabIndicator(i);
@@ -131,13 +132,19 @@ void UiTabListActivity::buildTabBar(UiScreen& screen) {
     tabProps.text = screen.theme().smallText;
     if (UITheme::hasComicHome()) {
       tabProps.text.bold = true;
+      tabProps.layout = fui::TabBarLayout::ContentWidth;
+      tabProps.gap = 8;
+      tabProps.iconSize = 24;
+      tabProps.tabInset = fui::Insets{4, 0, 4, 0};
+      tabProps.contentInset = fui::Insets{2, 10, 2, 10};
+    } else {
+      tabProps.gap = static_cast<int16_t>(metrics.tabSpacing);
+      // Unfocused state: no bottom inset, so the pill (and the 2px selected
+      // underline drawn along its bottom edge) reaches the band's 1px divider —
+      // legacy Lyra drew the underline sitting on that rule, not floating above.
+      tabProps.tabInset = tabsFocused ? fui::Insets{2, 4, 4, 4} : fui::Insets{2, 4, 0, 4};
+      tabProps.contentInset = fui::Insets{2, 0, 2, 0};
     }
-    tabProps.gap = static_cast<int16_t>(metrics.tabSpacing);
-    // Unfocused state: no bottom inset, so the pill (and the 2px selected
-    // underline drawn along its bottom edge) reaches the band's 1px divider —
-    // legacy Lyra drew the underline sitting on that rule, not floating above.
-    tabProps.tabInset = tabsFocused ? fui::Insets{2, 4, 4, 4} : fui::Insets{2, 4, 0, 4};
-    tabProps.contentInset = fui::Insets{2, 0, 2, 0};
   }
   const int16_t tabLineHeight = screen.target().lineHeight(tabProps.text.font);
   const int16_t preferredTabHeight =

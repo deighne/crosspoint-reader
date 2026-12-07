@@ -395,11 +395,11 @@ void BaseTheme::applyHeaderStatus(const GfxRenderer& renderer, freeink::ui::Head
     props.titleText.font = freeink::ui::GfxRendererTarget::FONT_BODY;
     props.titleText.color = freeink::ui::Color::White;
     props.titleText.bold = true;
-    props.titleOffsetY = 4;
+    props.titleOffsetY = 0;
     props.status.battery.color = freeink::ui::Color::White;
     props.status.battery.text.color = freeink::ui::Color::White;
     props.status.stripHeight = 44;
-    props.status.edgeInset = 14;
+    props.status.edgeInset = 16;
     props.leadingStyles = freeink::ui::plainStyles(freeink::ui::Paint::solid(freeink::ui::Color::White));
     props.trailingStyles = freeink::ui::plainStyles(freeink::ui::Paint::solid(freeink::ui::Color::White));
     props.actionOffsetY = 0;

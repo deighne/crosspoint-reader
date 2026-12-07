@@ -260,8 +260,10 @@ void EpubReaderMenuActivity::buildScreen(UiScreen& screen) {
     const auto orientation = renderer.getOrientation();
     const bool portrait =
         orientation == GfxRenderer::Orientation::Portrait || orientation == GfxRenderer::Orientation::PortraitInverted;
-    const int16_t listX = (orientation == GfxRenderer::Orientation::LandscapeClockwise) ? body.x : 0;
-    const int16_t listW = portrait ? static_cast<int16_t>(renderer.getScreenWidth()) : body.width;
+    const int16_t dockW = static_cast<int16_t>(metrics.buttonHintsHeight);
+    const int16_t listX = (orientation == GfxRenderer::Orientation::LandscapeClockwise) ? dockW : 0;
+    const int16_t listW = portrait ? static_cast<int16_t>(renderer.getScreenWidth())
+                                   : static_cast<int16_t>(renderer.getScreenWidth() - dockW);
     fui::list(screen.frame(), fui::Rect{listX, body.y, listW, body.height}, props);
   } else {
     screen.list(props);

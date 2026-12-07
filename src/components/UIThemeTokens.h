@@ -46,6 +46,7 @@ inline freeink::ui::ThemeTokens uiThemeTokens(const freeink::ui::GfxRendererTarg
   if (UITheme::hasComicHome()) {
     tokens.listScrollWidth = 6;
     tokens.listScrollInset = 6;
+    tokens.listFullBleed = true;
     tokens.listRow.normal.background = fui::Paint::solid(fui::Color::White);
     tokens.listRow.normal.foreground = fui::Paint::solid(fui::Color::Black);
     tokens.listRow.normal.border = fui::Paint::none();

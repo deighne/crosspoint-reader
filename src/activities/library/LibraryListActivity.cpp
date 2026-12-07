@@ -25,6 +25,7 @@
 #include "components/UITheme.h"
 #include "components/icons/headerIcons.h"
 #include "components/icons/listIcons.h"
+#include "components/icons/search24.h"
 #include "components/icons/search32.h"
 #include "fontIds.h"
 #include "util/BookCacheUtils.h"
@@ -568,7 +569,15 @@ int LibraryListActivity::tabCount() const { return UITheme::hasComicHome() ? 4 :
 
 int LibraryListActivity::activeTab() const { return activeTabIndex; }
 
-const char* LibraryListActivity::tabLabel(const int index) const { return tabLabelFor(index); }
+const char* LibraryListActivity::tabLabel(const int index) const {
+  if (UITheme::hasComicHome() && index == 3) return nullptr;
+  return tabLabelFor(index);
+}
+
+fui::BitmapRef LibraryListActivity::tabIcon(const int index) const {
+  if (UITheme::hasComicHome() && index == 3) return fui::bitmapFromIcon(Search24Icon);
+  return {};
+}
 
 fui::TabIndicator LibraryListActivity::tabIndicator(const int index) const {
   if (index != activeTab()) return fui::TabIndicator::None;
@@ -977,13 +986,9 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
   configureSwipeDelete(screen, props);
 #endif
   if (UITheme::hasComicHome()) {
-    const auto body = screen.body();
-    props = screen.resolveListProps(props);
     props.partialTrailingRow = false;
-    fui::list(screen.frame(), fui::Rect{0, body.y, static_cast<int16_t>(renderer.getScreenWidth()), body.height}, props);
-  } else {
-    screen.list(props);
   }
+  screen.list(props);
 #if defined(ENABLE_SERIAL_LOG) && LOG_LEVEL >= 2
   const int next = nav.drawnRows;
   const auto body = screen.body();
