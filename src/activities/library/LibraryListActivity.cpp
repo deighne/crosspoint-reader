@@ -979,6 +979,7 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
   if (UITheme::hasComicHome()) {
     const auto body = screen.body();
     props = screen.resolveListProps(props);
+    props.partialTrailingRow = false;
     fui::list(screen.frame(), fui::Rect{0, body.y, static_cast<int16_t>(renderer.getScreenWidth()), body.height}, props);
   } else {
     screen.list(props);
@@ -1062,7 +1063,7 @@ void LibraryListActivity::buildScreen(UiScreen& screen) {
   const auto& metrics = UITheme::getInstance().getMetrics();
   // The position readout owns the line above the hints; rows must not overlap
   // it.
-  constexpr int READOUT_GAP = 4;  // the list's fold sits just above the readout's line box
+  constexpr int READOUT_GAP = 10;  // keep rows clear of the readout and divider line
   const int16_t readoutReserved = static_cast<int16_t>(renderer.getLineHeight(SMALL_FONT_ID) + READOUT_GAP);
   const Rect area = UITheme::getContentArea(renderer);
   const auto bottomInset = static_cast<int16_t>(renderer.getScreenHeight() - area.y - area.height);
@@ -1143,6 +1144,11 @@ void LibraryListActivity::render(RenderLock&& lock) {
 }
 
 void LibraryListActivity::drawFooter() {
+  if (UITheme::hasComicHome()) {
+    const auto& metrics = UITheme::getInstance().getMetrics();
+    const int sepY = renderer.getScreenHeight() - metrics.buttonHintsHeight - renderer.getLineHeight(SMALL_FONT_ID) - 6;
+    renderer.fillRect(0, sepY, renderer.getScreenWidth(), 1, true);
+  }
   drawPositionReadout();
   drawHoldHelp();
 

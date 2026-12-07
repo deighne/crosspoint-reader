@@ -129,6 +129,9 @@ void UiTabListActivity::buildTabBar(UiScreen& screen) {
     tabProps.contentInset = fui::Insets{2, 0, 2, 0};
   } else {
     tabProps.text = screen.theme().smallText;
+    if (UITheme::hasComicHome()) {
+      tabProps.text.bold = true;
+    }
     tabProps.gap = static_cast<int16_t>(metrics.tabSpacing);
     // Unfocused state: no bottom inset, so the pill (and the 2px selected
     // underline drawn along its bottom edge) reaches the band's 1px divider —

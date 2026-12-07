@@ -257,7 +257,12 @@ void EpubReaderMenuActivity::buildScreen(UiScreen& screen) {
   if (UITheme::hasComicHome()) {
     const auto body = screen.body();
     props = screen.resolveListProps(props);
-    fui::list(screen.frame(), fui::Rect{0, body.y, static_cast<int16_t>(renderer.getScreenWidth()), body.height}, props);
+    const auto orientation = renderer.getOrientation();
+    const bool portrait =
+        orientation == GfxRenderer::Orientation::Portrait || orientation == GfxRenderer::Orientation::PortraitInverted;
+    const int16_t listX = (orientation == GfxRenderer::Orientation::LandscapeClockwise) ? body.x : 0;
+    const int16_t listW = portrait ? static_cast<int16_t>(renderer.getScreenWidth()) : body.width;
+    fui::list(screen.frame(), fui::Rect{listX, body.y, listW, body.height}, props);
   } else {
     screen.list(props);
   }

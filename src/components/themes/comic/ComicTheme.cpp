@@ -51,7 +51,7 @@ void ComicTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const 
 
   const int pageHeight = renderer.getScreenHeight();
   const int screenWidth = renderer.getScreenWidth();
-  constexpr int barHeight = 40;
+  constexpr int barHeight = ComicMetrics::values.buttonHintsHeight;
   const int barTop = pageHeight - barHeight;
   const int colW = screenWidth / 4;
   const char* labels[] = {btn1, btn2, btn3, btn4};
@@ -63,7 +63,8 @@ void ComicTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const 
     return;
   }
 
-  // Compact 1-2-3-4 dock matching the Home screen's bottom action bar.
+  // Comic 1-2-3-4 dock matching HomeComic: halftone wash, [1..4] corner badge,
+  // hard-shadow uppercase label box, and bottom button pointer.
   renderer.fillRect(0, barTop, screenWidth, barHeight, false);
   renderer.fillRect(0, barTop, screenWidth, 2, true);
 
@@ -73,17 +74,50 @@ void ComicTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const 
       renderer.fillRect(x, barTop + 2, 2, barHeight - 2, true);
     }
     if (labels[i] != nullptr && labels[i][0] != '\0') {
-      // Flush [1..4] corner badge in the top-left of each cell, matching HomeComic.
-      constexpr int badgeSize = 18;
-      const int bx = (i == 0) ? x : (x + 2);
-      const int by = barTop + 2;
-      renderer.fillRect(bx, by, badgeSize, badgeSize, true);
+      const int cx = (i == 0) ? x : (x + 2);
+      const int cw = (i == 0) ? colW : (colW - 2);
+      const int cy = barTop + 2;
+      const int ch = barHeight - 2;
+
+      for (int hy = cy + 4; hy < cy + ch - 4; hy += 7) {
+        for (int hx = cx + 4; hx < cx + cw - 4; hx += 7) {
+          renderer.drawPixel(hx, hy, true);
+        }
+      }
+
+      // Uppercase label for consistency with the Home comic dock.
+      std::string upper;
+      for (const char* p = labels[i]; *p; ++p) {
+        const unsigned char c = static_cast<unsigned char>(*p);
+        upper.push_back((c >= 'a' && c <= 'z') ? static_cast<char>(c - ('a' - 'A')) : static_cast<char>(c));
+      }
+      const std::string text = renderer.truncatedText(SMALL_FONT_ID, upper.c_str(), cw - 28);
+      const int tw = renderer.getTextWidth(SMALL_FONT_ID, text.c_str());
+      const int th = renderer.getTextHeight(SMALL_FONT_ID);
+      const int bw = std::min(cw - 24, tw + 14);
+      constexpr int bh = 24;
+      const int bx = std::max(cx + 18, cx + (cw - bw) / 2);
+      const int by = cy + 5;
+
+      // Hard shadow + crisp white comic box + centered uppercase label.
+      renderer.fillRect(bx + 2, by + 2, bw, bh, true);
+      renderer.fillRect(bx, by, bw, bh, false);
+      renderer.drawRect(bx, by, bw, bh, 2, true);
+      renderer.drawText(SMALL_FONT_ID, bx + (bw - tw) / 2, by + (bh - th) / 2 - 1, text.c_str(), true);
+
+      // Flush [1..4] corner badge in top-left of the cell.
+      constexpr int badgeSize = 16;
+      renderer.fillRect(cx, cy, badgeSize, badgeSize, true);
       char num[2] = {static_cast<char>('1' + i), '\0'};
       const int nw = renderer.getTextWidth(SMALL_FONT_ID, num);
       const int nh = renderer.getTextHeight(SMALL_FONT_ID);
-      renderer.drawText(SMALL_FONT_ID, bx + (badgeSize - nw) / 2, by + (badgeSize - nh) / 2 - 2, num, false);
+      renderer.drawText(SMALL_FONT_ID, cx + (badgeSize - nw) / 2, cy + (badgeSize - nh) / 2 - 2, num, false);
 
-      drawHintLabel(renderer, UI_10_FONT_ID, labels[i], x + 20, colW - 22, barTop + 2, barHeight - 4);
+      // Bottom pointer triangle toward the physical button.
+      const int cxMid = cx + cw / 2;
+      const int xs[3] = {cxMid - 4, cxMid + 4, cxMid};
+      const int ys[3] = {cy + ch - 9, cy + ch - 9, cy + ch - 3};
+      renderer.fillPolygon(xs, ys, 3, true);
     }
   }
 
