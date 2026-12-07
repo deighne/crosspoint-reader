@@ -54,11 +54,8 @@ constexpr int SPLASH_TOP = HEADER_H;
 constexpr int SPLASH_BOTTOM = 800 - DOCK_H;           // 646
 constexpr int SPLASH_H = SPLASH_BOTTOM - SPLASH_TOP;  // 608
 constexpr int COVER_THUMB_H = 608;
-constexpr int LANDSCAPE_COVER_H = 172;
 
-int activeComicThumbH() {
-  return (SETTINGS.homeOrientation == 1 || SETTINGS.homeOrientation == 2) ? LANDSCAPE_COVER_H : COVER_THUMB_H;
-}
+int activeComicThumbH() { return COVER_THUMB_H; }
 
 // Crisp vertical center ink gutter (eliminates diagonal 1-bit stair-stepping).
 constexpr int GUTTER_W = 6;
@@ -739,59 +736,60 @@ void HomeActivity::renderComicLandscape(const bool cw) {
 
     auto drawHorizEntryPane = [&](int py, bool topPane, int idx, const char* tagText, const char* emptyText) {
       fillBenDayRect(renderer, canvasX, py, canvasW, PANE_H, topPane ? 6 : 7);
-      constexpr int coverXOff = 14;
-      constexpr int coverW = 134;
-      constexpr int coverH = PANE_H - 46;
-      const int coverX = canvasX + coverXOff;
-      const int coverY = py + 34;
 
       if (idx >= 0) {
         const RecentBook& book = recentBooks[idx];
-        bool hasBmp = false;
+        bool drewCover = false;
         if (!book.coverBmpPath.empty()) {
-          hasBmp = Storage.exists(UITheme::getCoverThumbPath(book.coverBmpPath, LANDSCAPE_COVER_H).c_str());
+          const std::string path = UITheme::getCoverThumbPath(book.coverBmpPath, COVER_THUMB_H);
+          HalFile file;
+          if (Storage.openFileForRead("HOME", path, file)) {
+            Bitmap bitmap(file);
+            if (bitmap.parseHeaders() == BmpReaderError::Ok) {
+              const int xOff = (bitmap.getWidth() < canvasW) ? -((canvasW - bitmap.getWidth()) / 2) : 0;
+              const bool prevDither = renderer.imagesDitheredInBw();
+              renderer.setDitherImagesInBw(true);
+              drewCover = BaseTheme::drawCoverThumbFill(renderer, bitmap, Rect{canvasX, py, canvasW, PANE_H}, xOff);
+              renderer.setDitherImagesInBw(prevDither);
+            }
+          }
         }
-        if (hasBmp) {
-          renderer.fillRect(coverX + 4, coverY + 4, coverW, coverH, true);
-          renderer.fillRect(coverX, coverY, coverW, coverH, false);
-          drawComicCover(coverX, coverY, coverW, coverH, book, LANDSCAPE_COVER_H);
-          renderer.drawRect(coverX, coverY, coverW, coverH, 2, true);
-        } else {
-          comicBox(renderer, coverX, coverY, coverW, coverH, 4);
-          const auto lines = renderer.wrappedText(SMALL_FONT_ID, book.title.c_str(), coverW - 16, 3);
-          const int lh = 22;
-          int ty = coverY + (coverH - static_cast<int>(lines.size()) * lh) / 2;
+        if (!drewCover) {
+          comicBox(renderer, canvasX + 18, py + 42, 290, PANE_H - 64, 4);
+          const auto lines = renderer.wrappedText(UI_10_FONT_ID, book.title.c_str(), 262, 3, EpdFontFamily::BOLD);
+          const int lh = 26;
+          int ty = py + 42 + (PANE_H - 64 - static_cast<int>(lines.size()) * lh) / 2;
           for (const auto& line : lines) {
-            centerText(renderer, SMALL_FONT_ID, coverX + coverW / 2, ty, line.c_str(), true);
+            centerText(renderer, UI_10_FONT_ID, canvasX + 18 + 145, ty, line.c_str(), true, EpdFontFamily::BOLD);
             ty += lh;
           }
         }
 
-        const int cardX = canvasX + 166;
-        const int cardY = py + 34;
-        const int cardW = canvasW - 182;
-        const int cardH = topPane ? (PANE_H - 48) : (PANE_H - 68);
+        constexpr int cardW = 304;
+        constexpr int cardH = 96;
+        const int cardX = canvasX + canvasW - cardW - 12;
+        const int cardY = py + PANE_H - (topPane ? (cardH + 12) : (cardH + 28));
         comicBox(renderer, cardX, cardY, cardW, cardH, 4);
 
-        const int innerW = cardW - 36;
-        const std::string title = renderer.truncatedText(UI_12_FONT_ID, book.title.c_str(), innerW, EpdFontFamily::BOLD);
-        renderer.drawText(UI_12_FONT_ID, cardX + 18, cardY + 14, title.c_str(), true, EpdFontFamily::BOLD);
+        const int innerW = cardW - 24;
+        const std::string title = renderer.truncatedText(UI_10_FONT_ID, book.title.c_str(), innerW, EpdFontFamily::BOLD);
+        renderer.drawText(UI_10_FONT_ID, cardX + 12, cardY + 9, title.c_str(), true, EpdFontFamily::BOLD);
         const std::string rawSub = book.author.empty() ? std::string("Ready to read") : book.author;
         const std::string sub = renderer.truncatedText(SMALL_FONT_ID, rawSub.c_str(), innerW);
-        renderer.drawText(SMALL_FONT_ID, cardX + 18, cardY + 52, sub.c_str(), true);
+        renderer.drawText(SMALL_FONT_ID, cardX + 12, cardY + 38, sub.c_str(), true);
 
         const int pct = loadBookProgress(book.path);
-        const int barY = cardY + cardH - 36;
-        constexpr int barH = 14;
+        const int barY = cardY + cardH - 26;
+        constexpr int barH = 12;
         const std::string pctText = pct >= 0 ? (std::to_string(pct) + "%") : std::string("NEW");
-        const int pctW = renderer.getTextWidth(SMALL_FONT_ID, pctText.c_str()) + 12;
-        const int barW = std::max(60, innerW - pctW);
-        renderer.drawRect(cardX + 18, barY, barW, barH, 2, true);
+        const int pctW = renderer.getTextWidth(SMALL_FONT_ID, pctText.c_str()) + 10;
+        const int barW = std::max(50, innerW - pctW);
+        renderer.drawRect(cardX + 12, barY, barW, barH, 2, true);
         if (pct > 0) {
-          renderer.fillRect(cardX + 20, barY + 2, std::max(2, ((barW - 4) * std::min(pct, 100)) / 100), barH - 4,
+          renderer.fillRect(cardX + 14, barY + 2, std::max(2, ((barW - 4) * std::min(pct, 100)) / 100), barH - 4,
                             true);
         }
-        renderer.drawText(SMALL_FONT_ID, cardX + 18 + barW + 10, centeredTextY(renderer, SMALL_FONT_ID, barY, barH),
+        renderer.drawText(SMALL_FONT_ID, cardX + 12 + barW + 8, centeredTextY(renderer, SMALL_FONT_ID, barY, barH),
                           pctText.c_str(), true);
       } else {
         comicBox(renderer, canvasX + 40, py + 58, canvasW - 80, PANE_H - 104, 4);
