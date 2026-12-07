@@ -735,8 +735,6 @@ void HomeActivity::renderComicLandscape(const bool cw) {
     const int pi = comicPaperIdx();
 
     auto drawHorizEntryPane = [&](int py, bool topPane, int idx, const char* tagText, const char* emptyText) {
-      fillBenDayRect(renderer, canvasX, py, canvasW, PANE_H, topPane ? 6 : 7);
-
       if (idx >= 0) {
         const RecentBook& book = recentBooks[idx];
         bool drewCover = false;
@@ -746,6 +744,11 @@ void HomeActivity::renderComicLandscape(const bool cw) {
           if (Storage.openFileForRead("HOME", path, file)) {
             Bitmap bitmap(file);
             if (bitmap.parseHeaders() == BmpReaderError::Ok) {
+              const int covW = std::min(bitmap.getWidth(), canvasW);
+              renderer.fillRect(canvasX, py, covW, PANE_H, false);
+              if (covW < canvasW) {
+                fillBenDayRect(renderer, canvasX + covW, py, canvasW - covW, PANE_H, topPane ? 6 : 7);
+              }
               const int xOff = (bitmap.getWidth() < canvasW) ? -((canvasW - bitmap.getWidth()) / 2) : 0;
               const bool prevDither = renderer.imagesDitheredInBw();
               renderer.setDitherImagesInBw(true);
@@ -755,6 +758,7 @@ void HomeActivity::renderComicLandscape(const bool cw) {
           }
         }
         if (!drewCover) {
+          fillBenDayRect(renderer, canvasX, py, canvasW, PANE_H, topPane ? 6 : 7);
           comicBox(renderer, canvasX + 18, py + 42, 290, PANE_H - 64, 4);
           const auto lines = renderer.wrappedText(UI_10_FONT_ID, book.title.c_str(), 262, 3, EpdFontFamily::BOLD);
           const int lh = 26;
@@ -792,6 +796,7 @@ void HomeActivity::renderComicLandscape(const bool cw) {
         renderer.drawText(SMALL_FONT_ID, cardX + 12 + barW + 8, centeredTextY(renderer, SMALL_FONT_ID, barY, barH),
                           pctText.c_str(), true);
       } else {
+        fillBenDayRect(renderer, canvasX, py, canvasW, PANE_H, topPane ? 6 : 7);
         comicBox(renderer, canvasX + 40, py + 58, canvasW - 80, PANE_H - 104, 4);
         centerText(renderer, UI_10_FONT_ID, canvasX + canvasW / 2,
                    centeredTextY(renderer, UI_10_FONT_ID, py + 58, PANE_H - 104, EpdFontFamily::BOLD), emptyText, true,
