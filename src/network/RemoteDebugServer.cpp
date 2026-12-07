@@ -1,7 +1,6 @@
 #include "RemoteDebugServer.h"
 
 #include <Arduino.h>
-#include <ESPmDNS.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <Logging.h>
@@ -20,7 +19,6 @@ constexpr uint16_t REMOTE_DEBUG_PORT = 8181;
 constexpr unsigned long WIFI_RETRY_INTERVAL_MS = 15000;
 
 std::unique_ptr<WebServer> server;
-bool mdnsStarted = false;
 bool paused = false;
 unsigned long lastWifiAttemptMs = 0;
 bool injectedThisTick = false;
@@ -185,9 +183,6 @@ void startServer(GfxRenderer& renderer, MappedInputManager& mappedInput) {
     f.close();
   });
   server->begin();
-  if (!mdnsStarted) {
-    mdnsStarted = MDNS.begin("crosspoint");
-  }
   LOG_INF("RDBG", "Remote debug HTTP server started on http://%s:%u", WiFi.localIP().toString().c_str(),
           REMOTE_DEBUG_PORT);
 }
