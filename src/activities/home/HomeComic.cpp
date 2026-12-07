@@ -432,15 +432,10 @@ void HomeActivity::drawComicDock(const char* const* labels, const uint8_t* const
         }
       }
       if (icons[i]) {
-        drawFreeInkIcon(renderer, *icons[i], x + (cellW - 32) / 2, cy + 26, true);
+        drawFreeInkIcon(renderer, *icons[i], x + (cellW - 32) / 2, cy + 28, true);
       }
       comicBox(renderer, bx, by, bw, bannerH, 3);
       centerText(renderer, SMALL_FONT_ID, x + cellW / 2, labelTextY, labels[i], true);
-
-      const int cxMid = x + cellW / 2;
-      const int xs[3] = {cxMid - 5, cxMid + 5, cxMid};
-      const int ys[3] = {cy + ch - 13, cy + ch - 13, cy + ch - 6};
-      renderer.fillPolygon(xs, ys, 3, true);
     } else {
       renderer.fillRect(x, cy, cellW, ch, true);
       for (int hy = cy + 5; hy < cy + ch - 4; hy += 7) {
@@ -449,15 +444,10 @@ void HomeActivity::drawComicDock(const char* const* labels, const uint8_t* const
         }
       }
       if (icons[i]) {
-        drawFreeInkIcon(renderer, *icons[i], x + (cellW - 32) / 2, cy + 26, false);
+        drawFreeInkIcon(renderer, *icons[i], x + (cellW - 32) / 2, cy + 28, false);
       }
       renderer.fillRect(bx, by, bw, bannerH, false);
       centerText(renderer, SMALL_FONT_ID, x + cellW / 2, labelTextY, labels[i], true);
-
-      const int cxMid = x + cellW / 2;
-      const int xs[3] = {cxMid - 5, cxMid + 5, cxMid};
-      const int ys[3] = {cy + ch - 13, cy + ch - 13, cy + ch - 6};
-      renderer.fillPolygon(xs, ys, 3, false);
     }
 
     constexpr int numBox = 22;
@@ -469,6 +459,10 @@ void HomeActivity::drawComicDock(const char* const* labels, const uint8_t* const
 }
 
 void HomeActivity::renderComic() {
+  if (SETTINGS.homeOrientation == 1 || SETTINGS.homeOrientation == 2) {
+    renderComicLandscape(SETTINGS.homeOrientation == 2);
+    return;
+  }
   const auto prevOrient = renderer.getOrientation();
   renderer.setOrientation(GfxRenderer::Orientation::Portrait);
 
@@ -606,9 +600,267 @@ void HomeActivity::renderComic() {
   }
 }
 
+void HomeActivity::renderComicLandscape(const bool cw) {
+  const auto prevOrient = renderer.getOrientation();
+  renderer.setOrientation(cw ? GfxRenderer::Orientation::LandscapeClockwise
+                             : GfxRenderer::Orientation::LandscapeCounterClockwise);
+  renderer.clearScreen();
+
+  constexpr int HDR_H = 38;
+  constexpr int DOCK_W = 134;
+  constexpr int DIV_W = 4;
+  constexpr int GUTTER = 6;
+  const int dockX = cw ? 0 : (800 - DOCK_W);
+  const int canvasX = cw ? (DOCK_W + DIV_W) : 0;
+  const int canvasW = 800 - DOCK_W - DIV_W;  // 662
+  constexpr int TOP_Y = HDR_H;               // 38
+  constexpr int PANE_H = (480 - HDR_H - GUTTER) / 2;  // 218
+  constexpr int GUTTER_Y = TOP_Y + PANE_H;            // 256
+  constexpr int BOT_Y = GUTTER_Y + GUTTER;            // 262
+
+  // 1. Full-width Black Header Bar (0..800, y = 0..38)
+  renderer.fillRect(0, 0, 800, HDR_H, true);
+  const int headerTextY = centeredTextY(renderer, SMALL_FONT_ID, 0, HDR_H);
+  const std::string leftHeader = comicPage == 0 ? formatHeaderDate() : std::string("MORE OPTIONS");
+  renderer.drawText(SMALL_FONT_ID, 16, headerTextY, leftHeader.c_str(), false);
+
+  const std::string pgStr = comicPage == 0 ? "PG 1/2" : "PG 2/2";
+  const std::string battStr =
+      (gpio.isUsbConnected() ? std::string("+") : std::string("")) + std::to_string(powerManager.getBatteryPercentage()) + "%";
+  const int battW = renderer.getTextWidth(SMALL_FONT_ID, battStr.c_str()) + 14;
+  constexpr int battH = 22;
+  const int battX = 800 - battW - 14;
+  const int battY = (HDR_H - battH) / 2;
+  renderer.fillRect(battX, battY, battW, battH, false);
+  renderer.drawText(SMALL_FONT_ID, battX + 7, centeredTextY(renderer, SMALL_FONT_ID, battY, battH), battStr.c_str(),
+                    true);
+  const int pgW = renderer.getTextWidth(SMALL_FONT_ID, pgStr.c_str());
+  renderer.drawText(SMALL_FONT_ID, battX - pgW - 12, headerTextY, pgStr.c_str(), false);
+
+  // 2. Vertical Comic Dock anchored to physical 120px front-button slots (no tiny arrows)
+  renderer.fillRect(cw ? 0 : (dockX - DIV_W), HDR_H, DOCK_W + DIV_W, 480 - HDR_H, true);
+  struct DockBtn {
+    const char* num;
+    const char* lbl;
+    const freeink::Icon* ic;
+    bool inv;
+  };
+  const DockBtn p1Btns[4] = {{"4", "MORE >", &icon_page_next_32, true},
+                             {"3", "TRANSFER", &icon_wifi_32, false},
+                             {"2", "OPDS", &icon_radio_tower_32, false},
+                             {"1", "LIBRARY", &icon_library_32, false}};
+  const DockBtn p2Btns[4] = {{"4", "< BACK", &icon_header_back_32, true},
+                             {"3", "SETTINGS", &icon_settings_32, false},
+                             {"2", "PLUGINS", &icon_blocks_32, false},
+                             {"1", "FILES", &icon_folder_32, false}};
+  const DockBtn* srcBtns = (comicPage == 0) ? p1Btns : p2Btns;
+  constexpr int slotTops[4] = {HDR_H, 120, 240, 360};
+  constexpr int slotBots[4] = {116, 236, 356, 480};
+
+  for (int slot = 0; slot < 4; ++slot) {
+    const DockBtn& b = srcBtns[cw ? (3 - slot) : slot];
+    const int cy = slotTops[slot];
+    const int ch = slotBots[slot] - cy;
+    renderer.fillRect(dockX, cy, DOCK_W, ch, b.inv);
+    for (int hy = cy + 4; hy < cy + ch - 4; hy += 7) {
+      for (int hx = dockX + 4; hx < dockX + DOCK_W - 4; hx += 7) {
+        renderer.drawPixel(hx, hy, !b.inv);
+      }
+    }
+    constexpr int numBox = 20;
+    renderer.fillRect(dockX, cy, numBox, numBox, !b.inv);
+    centerText(renderer, SMALL_FONT_ID, dockX + numBox / 2, centeredTextY(renderer, SMALL_FONT_ID, cy, numBox), b.num,
+               b.inv);
+    if (b.ic) {
+      drawFreeInkIcon(renderer, *b.ic, dockX + (DOCK_W - 32) / 2, (ch >= 100) ? (cy + 16) : (cy + 4), !b.inv);
+    }
+    const int bw = DOCK_W - 14;
+    constexpr int bh = 28;
+    const int bx = dockX + 7;
+    const int by = (ch >= 100) ? (cy + 64) : (cy + 40);
+    if (b.inv) {
+      renderer.fillRect(bx, by, bw, bh, false);
+    } else {
+      comicBox(renderer, bx, by, bw, bh, 3);
+    }
+    centerText(renderer, SMALL_FONT_ID, dockX + DOCK_W / 2, centeredTextY(renderer, SMALL_FONT_ID, by, bh), b.lbl, true);
+  }
+
+  // 3. Horizontal center ink gutter
+  renderer.fillRect(canvasX, GUTTER_Y, canvasW, GUTTER, true);
+
+  auto drawCornerTagAt = [&](int tx, int ty, const char* txt) {
+    const int tw = renderer.getTextWidth(SMALL_FONT_ID, txt, EpdFontFamily::REGULAR);
+    const int w = tw + 22;
+    constexpr int h = 26;
+    renderer.fillRect(tx + 3, ty + 3, w, h, true);
+    renderer.fillRect(tx, ty, w, h, false);
+    renderer.drawRect(tx, ty, w, h, 2, true);
+    renderer.drawText(SMALL_FONT_ID, tx + 11, centeredTextY(renderer, SMALL_FONT_ID, ty, h), txt, true);
+  };
+
+  auto drawHorizPaddleFlag = [&](int px, int py, bool topEdge, const char* txt) {
+    constexpr int pw = 128;
+    constexpr int ph = 24;
+    renderer.fillRect(px + 3, py + (topEdge ? 3 : -3), pw, ph, true);
+    renderer.fillRect(px, py, pw, ph, true);
+    renderer.fillRect(px, py, 2, ph, false);
+    renderer.fillRect(px + pw - 2, py, 2, ph, false);
+    renderer.fillRect(px, topEdge ? (py + ph - 2) : py, pw, 2, false);
+
+    const int tw = renderer.getTextWidth(SMALL_FONT_ID, txt, EpdFontFamily::REGULAR);
+    const int groupW = 10 + 8 + tw;
+    const int gx = px + (pw - groupW) / 2;
+    const int midY = py + ph / 2;
+    if (topEdge) {
+      const int xs[3] = {gx, gx + 10, gx + 5};
+      const int ys[3] = {midY + 3, midY + 3, midY - 4};
+      renderer.fillPolygon(xs, ys, 3, false);
+    } else {
+      const int xs[3] = {gx, gx + 10, gx + 5};
+      const int ys[3] = {midY - 3, midY - 3, midY + 4};
+      renderer.fillPolygon(xs, ys, 3, false);
+    }
+    renderer.drawText(SMALL_FONT_ID, gx + 18, centeredTextY(renderer, SMALL_FONT_ID, py, ph), txt, false);
+  };
+
+  // Physical side paddles: CCW x=180..308, CW x=492..620
+  const int paddleX = cw ? 492 : 180;
+
+  if (comicPage == 0) {
+    const int bi = comicBookIdx();
+    const int pi = comicPaperIdx();
+
+    auto drawHorizEntryPane = [&](int py, bool topPane, int idx, const char* tagText, const char* emptyText) {
+      fillBenDayRect(renderer, canvasX, py, canvasW, PANE_H, topPane ? 6 : 7);
+      constexpr int coverXOff = 14;
+      constexpr int coverW = 134;
+      constexpr int coverH = PANE_H - 46;
+      const int coverX = canvasX + coverXOff;
+      const int coverY = py + 34;
+
+      if (idx >= 0) {
+        const RecentBook& book = recentBooks[idx];
+        bool hasBmp = false;
+        if (!book.coverBmpPath.empty()) {
+          hasBmp = Storage.exists(UITheme::getCoverThumbPath(book.coverBmpPath, COVER_THUMB_H).c_str());
+        }
+        if (hasBmp) {
+          renderer.fillRect(coverX + 4, coverY + 4, coverW, coverH, true);
+          drawComicCover(coverX, coverY, coverW, coverH, book);
+          renderer.drawRect(coverX, coverY, coverW, coverH, 2, true);
+        } else {
+          comicBox(renderer, coverX, coverY, coverW, coverH, 4);
+          const auto lines = renderer.wrappedText(SMALL_FONT_ID, book.title.c_str(), coverW - 16, 3);
+          const int lh = 22;
+          int ty = coverY + (coverH - static_cast<int>(lines.size()) * lh) / 2;
+          for (const auto& line : lines) {
+            centerText(renderer, SMALL_FONT_ID, coverX + coverW / 2, ty, line.c_str(), true);
+            ty += lh;
+          }
+        }
+
+        const int cardX = canvasX + 166;
+        const int cardY = py + 34;
+        const int cardW = canvasW - 182;
+        const int cardH = topPane ? (PANE_H - 48) : (PANE_H - 68);
+        comicBox(renderer, cardX, cardY, cardW, cardH, 4);
+
+        const int innerW = cardW - 36;
+        const std::string title = renderer.truncatedText(UI_12_FONT_ID, book.title.c_str(), innerW, EpdFontFamily::BOLD);
+        renderer.drawText(UI_12_FONT_ID, cardX + 18, cardY + 14, title.c_str(), true, EpdFontFamily::BOLD);
+        const std::string rawSub = book.author.empty() ? std::string("Ready to read") : book.author;
+        const std::string sub = renderer.truncatedText(SMALL_FONT_ID, rawSub.c_str(), innerW);
+        renderer.drawText(SMALL_FONT_ID, cardX + 18, cardY + 52, sub.c_str(), true);
+
+        const int pct = loadBookProgress(book.path);
+        const int barY = cardY + cardH - 36;
+        constexpr int barH = 14;
+        const std::string pctText = pct >= 0 ? (std::to_string(pct) + "%") : std::string("NEW");
+        const int pctW = renderer.getTextWidth(SMALL_FONT_ID, pctText.c_str()) + 12;
+        const int barW = std::max(60, innerW - pctW);
+        renderer.drawRect(cardX + 18, barY, barW, barH, 2, true);
+        if (pct > 0) {
+          renderer.fillRect(cardX + 20, barY + 2, std::max(2, ((barW - 4) * std::min(pct, 100)) / 100), barH - 4,
+                            true);
+        }
+        renderer.drawText(SMALL_FONT_ID, cardX + 18 + barW + 10, centeredTextY(renderer, SMALL_FONT_ID, barY, barH),
+                          pctText.c_str(), true);
+      } else {
+        comicBox(renderer, canvasX + 40, py + 58, canvasW - 80, PANE_H - 104, 4);
+        centerText(renderer, UI_10_FONT_ID, canvasX + canvasW / 2,
+                   centeredTextY(renderer, UI_10_FONT_ID, py + 58, PANE_H - 104, EpdFontFamily::BOLD), emptyText, true,
+                   EpdFontFamily::BOLD);
+      }
+
+      drawCornerTagAt(canvasX, py, tagText);
+      drawHorizPaddleFlag(paddleX, topPane ? TOP_Y : (480 - 24), topPane, "READ");
+    };
+
+    drawHorizEntryPane(TOP_Y, true, bi, "NOW READING", "OPEN LIBRARY");
+    const bool botIsPaper = (pi >= 0 && isNonBookEntry(recentBooks[pi]));
+    drawHorizEntryPane(BOT_Y, false, pi, botIsPaper ? "PAPER / WIKI" : (pi >= 0 ? "UP NEXT" : "OPDS FEED"),
+                       "BROWSE OPDS");
+  } else {
+    const std::string syncHost = formatSyncServerLabel();
+    struct P2Pane {
+      int py;
+      bool top;
+      const char* tag;
+      const char* btn;
+      const char* desc;
+      const char* cardTitle;
+      const char* cardSub;
+      const char* paddle;
+    };
+    const P2Pane panes[2] = {
+        {TOP_Y, true, "CLOUD SYNC", "SYNC NOW", "Sync reading progress & clippings over Wi-Fi", "SYNC SERVER",
+         syncHost.c_str(), "SYNC"},
+        {BOT_Y, false, "DAILY DIGEST", "FETCH PAPER", "Download Today's CrossPaper & open immediately", "CROSSPAPER",
+         "The Verge Full Feed", "PULL"},
+    };
+    for (const auto& p : panes) {
+      fillBenDayRect(renderer, canvasX, p.py, canvasW, PANE_H, p.top ? 8 : 6);
+      drawCornerTagAt(canvasX, p.py, p.tag);
+      drawHorizPaddleFlag(paddleX, p.top ? TOP_Y : (480 - 24), p.top, p.paddle);
+
+      constexpr int pillW = 260;
+      constexpr int pillH = 32;
+      renderer.fillRect(canvasX + 18, p.py + 40, pillW, pillH, true);
+      centerText(renderer, UI_10_FONT_ID, canvasX + 18 + pillW / 2,
+                 centeredTextY(renderer, UI_10_FONT_ID, p.py + 40, pillH, EpdFontFamily::BOLD), p.btn, false,
+                 EpdFontFamily::BOLD);
+
+      comicBox(renderer, canvasX + 18, p.py + 84, 290, 92, 4);
+      UITheme::drawCenteredWrappedText(renderer, Rect{canvasX + 30, p.py + 94, 266, 72}, SMALL_FONT_ID, p.desc, 3, true,
+                                       EpdFontFamily::REGULAR);
+
+      const int cardW = canvasW - 348;
+      comicBox(renderer, canvasX + 330, p.py + 40, cardW, 136, 4);
+      renderer.drawText(UI_10_FONT_ID, canvasX + 348, p.py + 62, p.cardTitle, true, EpdFontFamily::BOLD);
+      const std::string sub = renderer.truncatedText(SMALL_FONT_ID, p.cardSub, cardW - 36);
+      renderer.drawText(SMALL_FONT_ID, canvasX + 348, p.py + 104, sub.c_str(), true);
+    }
+  }
+
+  renderer.displayBuffer(cleanInitialRefresh && !firstRenderDone ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);
+  renderer.setOrientation(prevOrient);
+
+  if (!firstRenderDone) {
+    firstRenderDone = true;
+    requestUpdate();
+  } else if (!recentsLoaded && !recentsLoading) {
+    comicLoadCovers();
+    requestUpdate();
+  }
+}
+
 void HomeActivity::loopComic() {
   const bool sideLeft = mappedInput.wasReleased(MappedInputManager::Button::Up);
   const bool sideRight = mappedInput.wasReleased(MappedInputManager::Button::Down);
+  const bool swapPaddles = (SETTINGS.homeOrientation == 1);  // Landscape CCW puts BTN_DOWN on top, BTN_UP on bottom
+  const bool topAction = swapPaddles ? sideRight : sideLeft;
+  const bool botAction = swapPaddles ? sideLeft : sideRight;
   const bool btn1 = mappedInput.wasReleased(MappedInputManager::Button::Back);
   const bool btn2 = mappedInput.wasReleased(MappedInputManager::Button::Confirm);
   const bool btn3 = mappedInput.wasReleased(MappedInputManager::Button::Left);
@@ -618,7 +870,7 @@ void HomeActivity::loopComic() {
   const int pi = comicPaperIdx();
 
   if (comicPage == 0) {
-    if (sideLeft) {
+    if (topAction) {
       if (bi >= 0) {
         onRecentBookSelected(recentBooks[bi].path);
       } else {
@@ -626,7 +878,7 @@ void HomeActivity::loopComic() {
       }
       return;
     }
-    if (sideRight) {
+    if (botAction) {
       if (pi >= 0) {
         onRecentBookSelected(recentBooks[pi].path);
       } else {
@@ -643,8 +895,8 @@ void HomeActivity::loopComic() {
       return;
     }
   } else {
-    if (sideLeft) return onSyncProgress();
-    if (sideRight) return onFetchPaper();
+    if (topAction) return onSyncProgress();
+    if (botAction) return onFetchPaper();
     if (btn1) return onFileBrowserOpen();
     if (btn2) return onPluginsOpen();
     if (btn3) return onSettingsOpen();

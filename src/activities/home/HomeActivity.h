@@ -78,6 +78,7 @@ class HomeActivity final : public Activity {
   int comicPaperIdx() const;  // most recent non-book, else second most recent book
   void loopComic();
   void renderComic();
+  void renderComicLandscape(bool cw);
   void drawComicCover(int x, int y, int w, int h, const RecentBook& book);
   void drawComicCaption(int x, int y, int w, const RecentBook& book);
   void drawComicDock(const char* const* labels, const uint8_t* const* icons, int count);

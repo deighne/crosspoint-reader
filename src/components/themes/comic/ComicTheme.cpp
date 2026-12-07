@@ -97,7 +97,7 @@ void ComicTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const 
       const int bw = std::min(cw - 24, tw + 14);
       constexpr int bh = 24;
       const int bx = std::max(cx + 18, cx + (cw - bw) / 2);
-      const int by = cy + 5;
+      const int by = cy + (ch - bh) / 2 - 1;
 
       // Hard shadow + crisp white comic box + centered uppercase label.
       renderer.fillRect(bx + 2, by + 2, bw, bh, true);
@@ -112,12 +112,6 @@ void ComicTheme::drawButtonHints(GfxRenderer& renderer, const char* btn1, const 
       const int nw = renderer.getTextWidth(SMALL_FONT_ID, num);
       const int nh = renderer.getTextHeight(SMALL_FONT_ID);
       renderer.drawText(SMALL_FONT_ID, cx + (badgeSize - nw) / 2, cy + (badgeSize - nh) / 2 - 2, num, false);
-
-      // Bottom pointer triangle toward the physical button.
-      const int cxMid = cx + cw / 2;
-      const int xs[3] = {cxMid - 4, cxMid + 4, cxMid};
-      const int ys[3] = {cy + ch - 9, cy + ch - 9, cy + ch - 3};
-      renderer.fillPolygon(xs, ys, 3, true);
     }
   }
 

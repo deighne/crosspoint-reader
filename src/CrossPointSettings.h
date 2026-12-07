@@ -376,6 +376,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t showHiddenFiles = 0;
   // Wireless HTTP remote debug server on port 8181 (0 = off, 1 = on)
   uint8_t remoteDebug = 0;
+  // Home screen orientation (0 = Portrait, 1 = Landscape CCW, 2 = Landscape CW)
+  uint8_t homeOrientation = 0;
   // Show the title and author read from inside each book rather than its
   // filename. Users can disable this to make index rebuilds skip EPUB parsing.
   uint8_t libraryUseMetadata = 1;
