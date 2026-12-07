@@ -70,6 +70,7 @@ constexpr library::SortOrder orderForTab(const int tab, const uint8_t descending
 const char* tabLabelFor(const int tab) {
   if (tab == TITLE_TAB) return tr(STR_LIBRARY_TAB_TITLE);
   if (tab == AUTHOR_TAB) return tr(STR_LIBRARY_TAB_AUTHOR);
+  if (tab == 3) return tr(STR_SEARCH);
   return tr(STR_LIBRARY_TAB_RECENT);
 }
 
@@ -541,6 +542,10 @@ void LibraryListActivity::selectTab(const int index, const bool toggleIfActive) 
 #if FREEINK_CAP_TOUCH
   closeSwipeDelete();
 #endif
+  if (index == 3) {
+    openSearch();
+    return;
+  }
   if (index < 0 || index >= TAB_SLOTS) return;
   if (toggleIfActive && index == activeTab()) descendingTabs ^= static_cast<uint8_t>(1u << index);
   sortOrder = orderForTab(index, descendingTabs);
@@ -559,7 +564,7 @@ void LibraryListActivity::selectTab(const int index, const bool toggleIfActive) 
 
 void LibraryListActivity::toggleSortDirection() { selectTab(activeTab(), true); }
 
-int LibraryListActivity::tabCount() const { return TAB_SLOTS; }
+int LibraryListActivity::tabCount() const { return UITheme::hasComicHome() ? 4 : TAB_SLOTS; }
 
 int LibraryListActivity::activeTab() const { return activeTabIndex; }
 
@@ -971,7 +976,13 @@ void LibraryListActivity::buildRows(UiScreen& screen) {
 #if FREEINK_CAP_TOUCH
   configureSwipeDelete(screen, props);
 #endif
-  screen.list(props);
+  if (UITheme::hasComicHome()) {
+    const auto body = screen.body();
+    props = screen.resolveListProps(props);
+    fui::list(screen.frame(), fui::Rect{0, body.y, static_cast<int16_t>(renderer.getScreenWidth()), body.height}, props);
+  } else {
+    screen.list(props);
+  }
 #if defined(ENABLE_SERIAL_LOG) && LOG_LEVEL >= 2
   const int next = nav.drawnRows;
   const auto body = screen.body();
@@ -1026,7 +1037,7 @@ void LibraryListActivity::buildHeader(UiScreen& screen) {
     header.leadingIcon = fui::bitmapFromIcon(icon_header_back_32);
     header.leadingAction = ACTION_BACK;
   }
-  if (!degraded) {
+  if (!degraded && !UITheme::hasComicHome()) {
     // Keep both touch actions together on the right; button boards reach
     // rebuild through the row options menu.
     header.trailingIcon = fui::bitmapFromIcon(icon_search_32);
@@ -1093,7 +1104,7 @@ void LibraryListActivity::drawPositionReadout() const {
   const Rect area = UITheme::getContentArea(renderer);
   const int right = std::max(renderer.getScreenWidth() - area.x - area.width, bottomCornerClearance());
   const int x = renderer.getScreenWidth() - right - width - SIDE_PADDING;
-  const int y = area.y + area.height - metrics.buttonHintsHeight - renderer.getLineHeight(SMALL_FONT_ID);
+  const int y = renderer.getScreenHeight() - metrics.buttonHintsHeight - renderer.getLineHeight(SMALL_FONT_ID) - 2;
   renderer.drawText(SMALL_FONT_ID, x, y, buf, true);
 }
 
@@ -1119,7 +1130,7 @@ void LibraryListActivity::drawHoldHelp() const {
   const int lineHeight = renderer.getLineHeight(SMALL_FONT_ID);
   const Rect area = UITheme::getContentArea(renderer);
   const int left = std::max(area.x, bottomCornerClearance());
-  const int y = area.y + area.height - metrics.buttonHintsHeight - lineHeight;
+  const int y = renderer.getScreenHeight() - metrics.buttonHintsHeight - lineHeight - 2;
   GUI.drawHelpText(renderer,
                    Rect{left + SIDE_PADDING, y, renderer.getScreenWidth() / 2 - left - SIDE_PADDING, lineHeight}, help);
 }

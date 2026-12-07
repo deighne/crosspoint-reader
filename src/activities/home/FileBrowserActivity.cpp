@@ -666,7 +666,13 @@ void FileBrowserActivity::buildScreen(UiScreen& screen) {
 #if FREEINK_CAP_TOUCH
   if (mode == Mode::Books) configureSwipeDelete(screen, props);
 #endif
-  screen.list(props);
+  if (UITheme::hasComicHome()) {
+    const auto body = screen.body();
+    props = screen.resolveListProps(props);
+    fui::list(screen.frame(), fui::Rect{0, body.y, static_cast<int16_t>(renderer.getScreenWidth()), body.height}, props);
+  } else {
+    screen.list(props);
+  }
 }
 
 void FileBrowserActivity::drawChrome() {

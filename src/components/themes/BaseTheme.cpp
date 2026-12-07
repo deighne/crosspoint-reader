@@ -395,9 +395,11 @@ void BaseTheme::applyHeaderStatus(const GfxRenderer& renderer, freeink::ui::Head
     props.titleText.font = freeink::ui::GfxRendererTarget::FONT_BODY;
     props.titleText.color = freeink::ui::Color::White;
     props.titleText.bold = true;
-    props.titleOffsetY = 3;
+    props.titleOffsetY = 4;
     props.status.battery.color = freeink::ui::Color::White;
     props.status.battery.text.color = freeink::ui::Color::White;
+    props.status.stripHeight = 44;
+    props.status.edgeInset = 14;
     props.leadingStyles = freeink::ui::plainStyles(freeink::ui::Paint::solid(freeink::ui::Color::White));
     props.trailingStyles = freeink::ui::plainStyles(freeink::ui::Paint::solid(freeink::ui::Color::White));
     props.actionOffsetY = 0;
@@ -411,7 +413,8 @@ freeink::ui::Rect BaseTheme::headerBand(const GfxRenderer& renderer, const freei
   const auto l = static_cast<int16_t>(left);
   const auto r = static_cast<int16_t>(right);
   const int16_t offset = BoardConfig::ACTIVE.headerOffsetY;
-  props.bleed = freeink::ui::Insets{0, r, 0, l};
+  const int16_t bleedTop = UITheme::hasComicHome() ? static_cast<int16_t>(rect.y + offset) : 0;
+  props.bleed = freeink::ui::Insets{bleedTop, r, 0, l};
   // Only the status line sits up in the rounded corners; it alone gets their clearance.
   const int corner = BoardConfig::ACTIVE.cornerRadius;
   props.status.edgeInset = static_cast<int16_t>(props.status.edgeInset + std::max(0, corner - std::min(left, right)));
