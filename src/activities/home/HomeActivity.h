@@ -79,7 +79,7 @@ class HomeActivity final : public Activity {
   void loopComic();
   void renderComic();
   void renderComicLandscape(bool cw);
-  void drawComicCover(int x, int y, int w, int h, const RecentBook& book);
+  void drawComicCover(int x, int y, int w, int h, const RecentBook& book, int thumbH = 608);
   void drawComicCaption(int x, int y, int w, const RecentBook& book);
   void drawComicDock(const char* const* labels, const uint8_t* const* icons, int count);
   void onSyncProgress();

@@ -54,6 +54,11 @@ constexpr int SPLASH_TOP = HEADER_H;
 constexpr int SPLASH_BOTTOM = 800 - DOCK_H;           // 646
 constexpr int SPLASH_H = SPLASH_BOTTOM - SPLASH_TOP;  // 608
 constexpr int COVER_THUMB_H = 608;
+constexpr int LANDSCAPE_COVER_H = 172;
+
+int activeComicThumbH() {
+  return (SETTINGS.homeOrientation == 1 || SETTINGS.homeOrientation == 2) ? LANDSCAPE_COVER_H : COVER_THUMB_H;
+}
 
 // Crisp vertical center ink gutter (eliminates diagonal 1-bit stair-stepping).
 constexpr int GUTTER_W = 6;
@@ -311,6 +316,7 @@ int HomeActivity::comicPaperIdx() const {
 
 void HomeActivity::comicLoadCovers() {
   recentsLoading = true;
+  const int thumbH = activeComicThumbH();
   const int indices[2] = {comicBookIdx(), comicPaperIdx()};
   bool showingLoading = false;
   Rect popupRect;
@@ -322,7 +328,7 @@ void HomeActivity::comicLoadCovers() {
       if (epubProbe) book.coverBmpPath = epubProbe->getThumbBmpPath();
     }
     if (book.coverBmpPath.empty()) continue;
-    if (Storage.exists(UITheme::getCoverThumbPath(book.coverBmpPath, COVER_THUMB_H).c_str())) continue;
+    if (Storage.exists(UITheme::getCoverThumbPath(book.coverBmpPath, thumbH).c_str())) continue;
     if (!FsHelpers::hasReflowableBookExtension(book.path)) continue;
     if (!showingLoading) {
       showingLoading = true;
@@ -335,7 +341,7 @@ void HomeActivity::comicLoadCovers() {
       continue;
     }
     epub->load(false, true);
-    if (!epub->generateThumbBmp(COVER_THUMB_H)) {
+    if (!epub->generateThumbBmp(thumbH)) {
       book.coverBmpPath.clear();
     }
   }
@@ -343,10 +349,10 @@ void HomeActivity::comicLoadCovers() {
   recentsLoading = false;
 }
 
-void HomeActivity::drawComicCover(int x, int y, int w, int h, const RecentBook& book) {
+void HomeActivity::drawComicCover(int x, int y, int w, int h, const RecentBook& book, const int thumbH) {
   bool drawn = false;
   if (!book.coverBmpPath.empty()) {
-    const std::string path = UITheme::getCoverThumbPath(book.coverBmpPath, COVER_THUMB_H);
+    const std::string path = UITheme::getCoverThumbPath(book.coverBmpPath, thumbH);
     HalFile file;
     if (Storage.openFileForRead("HOME", path, file)) {
       Bitmap bitmap(file);
@@ -743,11 +749,12 @@ void HomeActivity::renderComicLandscape(const bool cw) {
         const RecentBook& book = recentBooks[idx];
         bool hasBmp = false;
         if (!book.coverBmpPath.empty()) {
-          hasBmp = Storage.exists(UITheme::getCoverThumbPath(book.coverBmpPath, COVER_THUMB_H).c_str());
+          hasBmp = Storage.exists(UITheme::getCoverThumbPath(book.coverBmpPath, LANDSCAPE_COVER_H).c_str());
         }
         if (hasBmp) {
           renderer.fillRect(coverX + 4, coverY + 4, coverW, coverH, true);
-          drawComicCover(coverX, coverY, coverW, coverH, book);
+          renderer.fillRect(coverX, coverY, coverW, coverH, false);
+          drawComicCover(coverX, coverY, coverW, coverH, book, LANDSCAPE_COVER_H);
           renderer.drawRect(coverX, coverY, coverW, coverH, 2, true);
         } else {
           comicBox(renderer, coverX, coverY, coverW, coverH, 4);
