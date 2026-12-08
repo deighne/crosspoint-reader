@@ -279,7 +279,14 @@ void EpubReaderBookmarksActivity::buildScreen(UiScreen& screen) {
 #if FREEINK_CAP_TOUCH
   configureSwipeDelete(screen, props);
 #endif
-  screen.list(props);
+  if (UITheme::hasComicHome()) {
+    props.partialTrailingRow = false;
+    const auto body = screen.body();
+    props = screen.resolveListProps(props);
+    fui::list(screen.frame(), BaseTheme::fullBleedListRect(renderer, body, true), props);
+  } else {
+    screen.list(props);
+  }
 }
 
 void EpubReaderBookmarksActivity::render(RenderLock&&) {

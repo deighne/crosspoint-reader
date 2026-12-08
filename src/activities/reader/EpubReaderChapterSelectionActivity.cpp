@@ -143,6 +143,10 @@ void EpubReaderChapterSelectionActivity::buildScreen(UiScreen& screen) {
   props.count = static_cast<uint16_t>(listCount());
   props.action = ACTION_ROW;
   props.inputMask = fui::InputTouch;  // physical buttons stay in loop()
+  if (UITheme::hasComicHome()) {
+    props.labelText = screen.theme().smallText;
+    props.labelText.maxLines = 2;
+  }
   syncListViewport(screen, props);
   // Materialize the row window for the final viewport (syncListViewport just
   // applied follow/clamping to nav.top) and hand list() the window with its
@@ -150,7 +154,14 @@ void EpubReaderChapterSelectionActivity::buildScreen(UiScreen& screen) {
   refreshTocWindow(nav.top);
   props.items = windowItems;
   props.itemsWindowFirst = static_cast<uint16_t>(windowStart);
-  screen.list(props);
+  if (UITheme::hasComicHome()) {
+    props.partialTrailingRow = false;
+    const auto body = screen.body();
+    props = screen.resolveListProps(props);
+    fui::list(screen.frame(), BaseTheme::fullBleedListRect(renderer, body, true), props);
+  } else {
+    screen.list(props);
+  }
 }
 
 void EpubReaderChapterSelectionActivity::drawChrome() {

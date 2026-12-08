@@ -202,7 +202,14 @@ void EpubReaderClippingListActivity::buildScreen(UiScreen& screen) {
   props.items = rowItems.data();
   props.itemsWindowFirst = static_cast<uint16_t>(windowStart);
   props.itemsWindowCount = static_cast<uint16_t>(windowCount);
-  screen.list(props);
+  if (UITheme::hasComicHome()) {
+    props.partialTrailingRow = false;
+    const auto body = screen.body();
+    props = screen.resolveListProps(props);
+    fui::list(screen.frame(), BaseTheme::fullBleedListRect(renderer, body, true), props);
+  } else {
+    screen.list(props);
+  }
 }
 
 void EpubReaderClippingListActivity::render(RenderLock&& lock) {

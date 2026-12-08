@@ -275,6 +275,8 @@ class BaseTheme {
   // applyHeaderStatus.
   static freeink::ui::Rect headerBand(const GfxRenderer& renderer, freeink::ui::Rect rect,
                                       freeink::ui::HeaderProps& props);
+  static freeink::ui::Rect fullBleedListRect(const GfxRenderer& renderer, freeink::ui::Rect body,
+                                             bool hasFrontButtonHints = true);
   // Edge inset drawHeader uses for the clock/battery status line (detached
   // layouts hug the corner with a legacy 12px inset instead of the padding).
   static int headerStatusInset();

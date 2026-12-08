@@ -255,16 +255,10 @@ void EpubReaderMenuActivity::buildScreen(UiScreen& screen) {
   props.labelText.maxLines = 2;
   syncListViewport(screen, props);
   if (UITheme::hasComicHome()) {
+    props.partialTrailingRow = false;
     const auto body = screen.body();
     props = screen.resolveListProps(props);
-    const auto orientation = renderer.getOrientation();
-    const bool portrait =
-        orientation == GfxRenderer::Orientation::Portrait || orientation == GfxRenderer::Orientation::PortraitInverted;
-    const int16_t dockW = static_cast<int16_t>(metrics.buttonHintsHeight);
-    const int16_t listX = (orientation == GfxRenderer::Orientation::LandscapeClockwise) ? dockW : 0;
-    const int16_t listW = portrait ? static_cast<int16_t>(renderer.getScreenWidth())
-                                   : static_cast<int16_t>(renderer.getScreenWidth() - dockW);
-    fui::list(screen.frame(), fui::Rect{listX, body.y, listW, body.height}, props);
+    fui::list(screen.frame(), BaseTheme::fullBleedListRect(renderer, body, true), props);
   } else {
     screen.list(props);
   }

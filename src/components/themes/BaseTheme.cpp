@@ -406,6 +406,21 @@ void BaseTheme::applyHeaderStatus(const GfxRenderer& renderer, freeink::ui::Head
   }
 }
 
+freeink::ui::Rect BaseTheme::fullBleedListRect(const GfxRenderer& renderer, const freeink::ui::Rect body,
+                                               const bool hasFrontButtonHints) {
+  const auto orientation = renderer.getOrientation();
+  const bool portrait =
+      orientation == GfxRenderer::Orientation::Portrait || orientation == GfxRenderer::Orientation::PortraitInverted;
+  const int16_t dockW =
+      (hasFrontButtonHints && !gpio.hasTouch())
+          ? static_cast<int16_t>(UITheme::getInstance().getMetrics().buttonHintsHeight)
+          : 0;
+  const int16_t listX = (orientation == GfxRenderer::Orientation::LandscapeClockwise) ? dockW : 0;
+  const int16_t listW = portrait ? static_cast<int16_t>(renderer.getScreenWidth())
+                                 : static_cast<int16_t>(renderer.getScreenWidth() - dockW);
+  return freeink::ui::Rect{listX, body.y, listW, body.height};
+}
+
 freeink::ui::Rect BaseTheme::headerBand(const GfxRenderer& renderer, const freeink::ui::Rect rect,
                                         freeink::ui::HeaderProps& props) {
   int top, right, bottom, left;
