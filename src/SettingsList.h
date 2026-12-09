@@ -190,6 +190,7 @@ inline std::vector<StrId> buildLongPressMenuValues() {
   if (BoardConfig::hasHomeKey()) values.push_back(StrId::STR_READER_MENU);
   values.push_back(StrId::STR_SAVE_CLIPPING);
   values.push_back(StrId::STR_FOOTNOTES);
+  if (halTiltSensor.isAvailable()) values.push_back(StrId::STR_TOGGLE_TILT);
   return values;
 }
 

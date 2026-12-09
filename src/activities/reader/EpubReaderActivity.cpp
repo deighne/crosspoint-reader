@@ -864,6 +864,19 @@ void EpubReaderActivity::loop() {
           openFootnoteSelect(false);
         }
         return;
+      case CrossPointSettings::LP_MENU_TOGGLE_TILT: {
+        SETTINGS.tiltPageTurn = (SETTINGS.tiltPageTurn == CrossPointSettings::TILT_OFF)
+                                    ? CrossPointSettings::TILT_NORMAL
+                                    : CrossPointSettings::TILT_OFF;
+        SETTINGS.saveToFile();
+        {
+          RenderLock lock;
+          GUI.drawPopup(renderer, SETTINGS.tiltPageTurn ? tr(STR_TILT_ON) : tr(STR_TILT_OFF));
+        }
+        delay(600);
+        requestUpdate(true);
+        return;
+      }
       case CrossPointSettings::LP_MENU_READER_MENU:
       case CrossPointSettings::LP_MENU_DISABLED:
       default:
@@ -1301,6 +1314,7 @@ unsigned long EpubReaderActivity::confirmLongPressThreshold() const {
     case CrossPointSettings::LP_MENU_DICTIONARY:
     case CrossPointSettings::LP_MENU_CREATE_CLIPPING:
     case CrossPointSettings::LP_MENU_FOOTNOTES:
+    case CrossPointSettings::LP_MENU_TOGGLE_TILT:
       return ReaderUtils::BOOKMARK_HOLD_MS;
     case CrossPointSettings::LP_MENU_KOSYNC:
       return KOREADER_STORE.hasCredentials() ? ReaderUtils::GO_HOME_MS : 0;
