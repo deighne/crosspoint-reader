@@ -4,8 +4,7 @@ name: Compile Release
 # supplies both the source revision and the version in each asset name.
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read

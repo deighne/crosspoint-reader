@@ -1,4 +1,25 @@
-# CrossPoint Reader
+# Cosmic Comic
+
+**Cosmic Comic** is an open-source fork of [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader) tailored for the **Xteink X4 Classic (`x4c`)** with a comic/manga-inspired UI, landscape home support, and firmware UX improvements.
+
+### What's in Cosmic Comic
+
+- **Comic Home & Unified UI**: Comic dock navigation, full-bleed cover art on Home, unified overlay menus (Settings, Library, Chapter Select, OPDS, Plugins, Reader Menu), and aligned status bar indicators.
+- **Landscape Home Mode**: Supports both CW and CCW orientations with horizontal split cards and physical button alignment (configurable in Settings).
+- **Reader & EPUB Fixes**: Orientation-aware tilt-to-turn (`gy` sign inversion for CW/CCW), long-press button action to toggle tilt-to-turn, EPUB `*:type="toc"` navigation support, and `cover.jpg` fallback detection.
+- **Standalone OTA**: In-device OTA checks and installs releases from [`deighne/cosmic-comic`](https://github.com/deighne/cosmic-comic/releases).
+
+### Building & Flashing (`x4c`)
+
+```bash
+pio run -e x4c
+```
+
+Flash `.pio/build/x4c/firmware.bin` via USB or upload it as `firmware.bin` through the device's web OTA/File Transfer interface.
+
+---
+
+## Upstream: CrossPoint Reader
 
 [![Fund contributors](https://img.shields.io/badge/%F0%9F%91%91_Fund_contributors-royalty.dev-BB953A?style=for-the-badge&labelColor=1a1a1a)](https://app.royalty.dev/crosspoint-reader/crosspoint-reader)
 
