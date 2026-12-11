@@ -203,7 +203,9 @@ void QuickFetchPaperActivity::render(RenderLock&&) {
   renderer.fillRect(cardX, cardY, cardW, 42, true);
   const char* banner = (state == State::FAILED) ? "CROSSPAPER FETCH FAILED" : "FETCHING CROSSPAPER";
   const int bw = renderer.getTextWidth(NOTOSANS_14_FONT_ID, banner, EpdFontFamily::BOLD);
-  renderer.drawText(NOTOSANS_14_FONT_ID, cardX + (cardW - bw) / 2, cardY + 10, banner, false, EpdFontFamily::BOLD);
+  const int bh = renderer.getLineHeight(NOTOSANS_14_FONT_ID);
+  renderer.drawText(NOTOSANS_14_FONT_ID, cardX + (cardW - bw) / 2, cardY + (42 - bh) / 2, banner, false,
+                    EpdFontFamily::BOLD);
 
   UITheme::drawCenteredWrappedText(renderer, Rect{cardX + 18, cardY + 52, cardW - 36, 58}, UI_12_FONT_ID,
                                    statusText.c_str(), 2, true, EpdFontFamily::REGULAR);
